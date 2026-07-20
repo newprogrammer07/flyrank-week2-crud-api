@@ -1,6 +1,9 @@
+const swaggerUi = require('swagger-ui-express');
+const openapiDocument = require('./openapi.json');
 const express = require('express');
 const app = express();
 app.use(express.json());
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument));
 const port = 3000;
 let tasks = [
   { id: 1, title: "Learn Express", done: false },

@@ -1,5 +1,6 @@
 const express = require('express');
 const app = express();
+app.use(express.json());
 const port = 3000;
 let tasks = [
   { id: 1, title: "Learn Express", done: false },
@@ -30,4 +31,14 @@ app.get('/tasks/:id', (req, res) => {
 
 app.listen(port, () => {
   console.log(`Server listening on port ${port}`);
+});
+
+app.post('/tasks', (req, res) => {
+  const { title } = req.body;
+  if (!title) {
+    return res.status(400).json({ error: "Title is required" });
+  }
+  const newTask = { id: nextId++, title, done: false };
+  tasks.push(newTask);
+  res.status(201).json(newTask);
 });

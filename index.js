@@ -4,10 +4,9 @@ const Database = require('better-sqlite3');
 const openapiDocument = require('./openapi.json');
 
 const app = express();
-const port = 3000;
-
 app.use(express.json());
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapiDocument));
+const port = 3000;
 
 // --- STAGE 0: DATABASE INITIALIZATION ---
 const db = new Database('tasks.db');
@@ -29,8 +28,8 @@ if (count === 0) {
   insertSeed.run('Test with Postman', 1);
   console.log('Seeded 3 initial tasks.');
 }
-// ----------------------------------------
 
+// --- STAGE 1: READ ENDPOINTS (SQL) ---
 app.get('/', (req, res) => {
   res.json({ name: "Task API", version: "1.0", endpoints: ["/tasks"] });
 });
@@ -39,7 +38,75 @@ app.get('/health', (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Port listener
+// GET all tasks directly from SQLite
+app.get('/tasks', (req, res) => {
+  const stmt = db.prepare('SELECT * FROM tasks');
+  const allTasks = stmt.all();
+  
+  const formattedTasks = allTasks.map(task => ({
+    ...task,
+    done: task.done === 1
+  }));
+  
+  res.json(formattedTasks);
+});
+
+// GET single task by ID directly from SQLite
+app.get('/tasks/:id', (req, res) => {
+  const stmt = db.prepare('SELECT * FROM tasks WHERE id = ?');
+  const task = stmt.get(req.params.id);
+
+  if (!task) {
+    return res.status(404).json({ error: `Task ${req.params.id} not found` });
+  }
+
+  task.done = task.done === 1;
+  res.json(task);
+});
+
+// --- TEMPORARY ARRAY FOR UNMIGRATED ROUTES ---
+// (We will replace these with SQL in Stages 2 and 3)
+let tasks = [
+  { id: 1, title: "Learn Express", done: false },
+  { id: 2, title: "Build an API", done: false },
+  { id: 3, title: "Test with Postman", done: true }
+];
+let nextId = 4;
+
+app.post('/tasks', (req, res) => {
+  const { title } = req.body;
+  if (!title) {
+    return res.status(400).json({ error: "Title is required" });
+  }
+  const newTask = { id: nextId++, title, done: false };
+  tasks.push(newTask);
+  res.status(201).json(newTask);
+});
+
+app.put('/tasks/:id', (req, res) => {
+  const task = tasks.find(t => t.id === parseInt(req.params.id));
+  if (!task) return res.status(404).json({ error: "Task not found" });
+
+  const { title, done } = req.body;
+  if (title === "" || (title === undefined && done === undefined)) {
+      return res.status(400).json({ error: "Invalid body" });
+  }
+
+  if (title !== undefined) task.title = title;
+  if (done !== undefined) task.done = done;
+
+  res.json(task);
+});
+
+app.delete('/tasks/:id', (req, res) => {
+  const taskIndex = tasks.findIndex(t => t.id === parseInt(req.params.id));
+  if (taskIndex === -1) return res.status(404).json({ error: "Task not found" });
+
+  tasks.splice(taskIndex, 1);
+  res.status(204).send();
+});
+
+// Start Server
 app.listen(port, () => {
   console.log(`Server listening on port ${port}`);
 });

@@ -96,29 +96,54 @@ app.post('/tasks', (req, res) => {
   
   res.status(201).json(newTask);
 });
-app.put('/tasks/:id', (req, res) => {
-  const task = tasks.find(t => t.id === parseInt(req.params.id));
-  if (!task) return res.status(404).json({ error: "Task not found" });
 
+// PUT (Update a task)
+app.put('/tasks/:id', (req, res) => {
   const { title, done } = req.body;
+
+  // 1. Validation (Same as A1)
   if (title === "" || (title === undefined && done === undefined)) {
-      return res.status(400).json({ error: "Invalid body" });
+    return res.status(400).json({ error: "Invalid body" });
   }
 
-  if (title !== undefined) task.title = title;
-  if (done !== undefined) task.done = done;
+  // 2. Fetch the existing task to ensure it exists and to merge updates
+  const getStmt = db.prepare('SELECT * FROM tasks WHERE id = ?');
+  const existingTask = getStmt.get(req.params.id);
 
-  res.json(task);
+  if (!existingTask) {
+    return res.status(404).json({ error: "Task not found" });
+  }
+
+  // 3. Determine new values (fallback to existing if not provided in the request)
+  const newTitle = title !== undefined ? title : existingTask.title;
+  const newDone = done !== undefined ? (done ? 1 : 0) : existingTask.done;
+
+  // 4. Execute the SQL UPDATE command
+  const updateStmt = db.prepare('UPDATE tasks SET title = ?, done = ? WHERE id = ?');
+  updateStmt.run(newTitle, newDone, req.params.id);
+
+  // 5. Return the updated task object
+  res.json({
+    id: parseInt(req.params.id),
+    title: newTitle,
+    done: newDone === 1
+  });
 });
 
+// DELETE (Remove a task)
 app.delete('/tasks/:id', (req, res) => {
-  const taskIndex = tasks.findIndex(t => t.id === parseInt(req.params.id));
-  if (taskIndex === -1) return res.status(404).json({ error: "Task not found" });
+  // Execute the SQL DELETE command
+  const stmt = db.prepare('DELETE FROM tasks WHERE id = ?');
+  const info = stmt.run(req.params.id);
 
-  tasks.splice(taskIndex, 1);
+  // 'info.changes' tells us how many rows were actually deleted
+  if (info.changes === 0) {
+    return res.status(404).json({ error: "Task not found" });
+  }
+
+  // Success - send the 204 No Content status
   res.status(204).send();
 });
-
 // Start Server
 app.listen(port, () => {
   console.log(`Server listening on port ${port}`);

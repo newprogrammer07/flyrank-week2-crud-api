@@ -40,3 +40,7 @@ Keep-Alive: timeout=5
 
 ## Swagger UI Documentation
 ![alt text](<Screenshot 2026-07-20 231844.png>)
+
+### Stage 4 Exploration
+Query run: `SELECT * FROM tasks WHERE done = 1;` 
+Result: It successfully returned only the tasks that were marked as completed in the database.

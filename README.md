@@ -29,3 +29,6 @@ node index.js
 **Result:** It successfully returned only the tasks that were marked as completed in the database.
 
 ![Database Viewer](db_screenshot.png)
+
+Local Database Setup: 
+Run docker run --name taskdb -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=tasks -p 5432:5432 -v taskdata:/var/lib/postgresql/data -d postgres:16 to start the database.

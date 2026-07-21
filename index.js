@@ -75,14 +75,27 @@ let nextId = 4;
 
 app.post('/tasks', (req, res) => {
   const { title } = req.body;
+  
+  // Validation remains exactly the same
   if (!title) {
     return res.status(400).json({ error: "Title is required" });
   }
-  const newTask = { id: nextId++, title, done: false };
-  tasks.push(newTask);
+
+  // Use a parameterized query to safely insert the new task
+  const stmt = db.prepare('INSERT INTO tasks (title, done) VALUES (?, ?)');
+  
+  // Run the query (0 represents false in SQLite)
+  const info = stmt.run(title, 0);
+
+  // Construct the response object using the auto-generated ID from the database
+  const newTask = { 
+    id: info.lastInsertRowid, 
+    title: title, 
+    done: false 
+  };
+  
   res.status(201).json(newTask);
 });
-
 app.put('/tasks/:id', (req, res) => {
   const task = tasks.find(t => t.id === parseInt(req.params.id));
   if (!task) return res.status(404).json({ error: "Task not found" });

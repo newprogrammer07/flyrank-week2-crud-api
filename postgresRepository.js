@@ -5,7 +5,7 @@ class PostgresTaskRepository {
         // Hardcoded temporarily to bypass the dotenvx encryption bug
         // We use 127.0.0.1 instead of localhost to avoid IPv6 resolution issues in Node 18+
         this.pool = new Pool({
-            connectionString: 'postgres://postgres:dev@127.0.0.1:5434/tasks',
+            connectionString: process.env.DATABASE_URL,
         });
         
         this.initDatabase();
